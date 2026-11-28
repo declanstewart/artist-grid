@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>ArtistGrid Studio - Image Grid Overlay & Reference Tool</title>
+  <meta name="description"
+    content="Upload an image, customize artist grids with sliders for rows, columns, color, width, and opacity. Features crop, rotate, and full-screen view.">
+
+  <!-- Google Fonts: Outfit & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet">
+
+  <link rel="stylesheet" href="stylesheet.css">
+  <script src="sample_data.js"></script>
+  <script src="main.js" defer></script>
+</head>
+
+<body>
+  <div id="app">
+    <!-- Top Header Navigation -->
+    <header class="app-header">
+      <!-- Dedicated Crop Mode Header (Active when cropping) -->
+      <div id="crop-header-bar" class="crop-header-bar" style="display: none;">
+        <button id="crop-header-cancel-btn" class="btn btn-sm btn-subtle" title="Cancel Crop (Esc)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+          <span>Cancel</span>
+        </button>
+        <span class="crop-header-title">Crop Reference</span>
+        <button id="crop-header-apply-btn" class="btn btn-sm btn-primary" title="Apply Crop (Enter)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span>Apply</span>
+        </button>
+      </div>
+
+      <div class="brand-section">
+        <button id="toggle-sidebar" class="toggle-sidebar-btn" title="Toggle Grid Settings Sidebar"
+          aria-label="Toggle Sidebar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+
+        <a href="#" class="brand-logo" onclick="event.preventDefault();">
+          <div class="logo-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="3" y1="9" x2="21" y2="9"></line>
+              <line x1="3" y1="15" x2="21" y2="15"></line>
+              <line x1="9" y1="3" x2="9" y2="21"></line>
+              <line x1="15" y1="3" x2="15" y2="21"></line>
+            </svg>
+          </div>
+          <span class="brand-name">ArtistGrid</span>
+          <span id="storage-status-badge" class="storage-badge" title="Auto-saved to browser storage">
+            <span class="storage-dot"></span> Saved
+          </span>
+        </a>
+      </div>
+
+      <!-- Action Toolbar -->
+      <div class="header-actions">
+        <input type="file" id="file-input" accept="image/*" hidden>
+        <button id="upload-btn" class="btn btn-primary" title="Upload an Image from your computer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span class="btn-label">Upload Image</span>
+        </button>
+
+        <button id="sample-btn" class="btn btn-accent desktop-only" title="Load sample still life painting">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+          <span class="btn-label">Sample Image</span>
+        </button>
+
+        <div class="toolbar-separator desktop-only"></div>
+
+        <!-- Transform tools: Rotate & Crop -->
+        <div class="btn-group desktop-only">
+          <button id="rotate-ccw-btn" class="btn btn-icon-only" title="Rotate Counter-Clockwise (90°)" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 4v6h6"></path>
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+            </svg>
+          </button>
+          <button id="rotate-cw-btn" class="btn btn-icon-only" title="Rotate Clockwise (90°)" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 4v6h-6"></path>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+          </button>
+          <button id="crop-toggle-btn" class="btn" title="Crop image" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 2v14a2 2 0 0 0 2 2h14"></path>
+              <path d="M18 22V8a2 2 0 0 0-2-2H2"></path>
+            </svg>
+            <span class="btn-label">Crop</span>
+          </button>
+          <button id="reset-img-btn" class="btn" title="Reset image modifications" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            <span class="btn-label">Reset</span>
+          </button>
+          <button id="clear-img-btn" class="btn" title="Close current image and clear saved image" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+            <span class="btn-label">Close</span>
+          </button>
+        </div>
+
+        <div class="toolbar-separator desktop-only"></div>
+
+        <!-- Grid Overlay Toggle -->
+        <button id="grid-toggle-btn" class="btn btn-active" title="Toggle Grid Overlay (Shortcut: G)" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="3" y1="9" x2="21" y2="9"></line>
+            <line x1="3" y1="15" x2="21" y2="15"></line>
+            <line x1="9" y1="3" x2="9" y2="21"></line>
+            <line x1="15" y1="3" x2="15" y2="21"></line>
+          </svg>
+          <span id="grid-toggle-btn-label" class="btn-label">Grid On</span>
+        </button>
+
+        <div class="toolbar-separator desktop-only"></div>
+
+        <!-- Fullscreen and Export -->
+        <button id="fullscreen-btn" class="btn desktop-only" title="Toggle Full Screen view" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+          <span class="btn-label">Full Screen</span>
+        </button>
+
+        <button id="export-btn" class="btn desktop-only" title="Export image with grid overlay" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span class="btn-label">Export</span>
+        </button>
+
+        <!-- Mobile More Menu -->
+        <div class="mobile-more-wrapper mobile-only">
+          <button id="mobile-more-btn" class="btn btn-icon-only" title="More options" aria-label="More options">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="1.5"></circle>
+              <circle cx="12" cy="5" r="1.5"></circle>
+              <circle cx="12" cy="19" r="1.5"></circle>
+            </svg>
+          </button>
+
+          <div id="mobile-dropdown-menu" class="mobile-dropdown-menu" style="display: none;">
+            <button id="mobile-menu-sample" class="dropdown-item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+              <span>Load Sample Image</span>
+            </button>
+            <button id="mobile-menu-fullscreen" class="dropdown-item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <polyline points="9 21 3 21 3 15"></polyline>
+                <line x1="21" y1="3" x2="14" y2="10"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+              </svg>
+              <span>Full Screen</span>
+            </button>
+            <button id="mobile-menu-reset" class="dropdown-item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                <path d="M3 3v5h5"></path>
+              </svg>
+              <span>Reset Modifications</span>
+            </button>
+            <button id="mobile-menu-close" class="dropdown-item danger-item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+              <span>Close / Clear Image</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- App Body (Sidebar + Workspace) -->
+    <div class="app-main">
+      <!-- Mobile Backdrop -->
+      <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+      <!-- Settings Sidebar -->
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+          <div class="sidebar-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path
+                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+              </path>
+            </svg>
+            Grid Settings
+          </div>
+          <button id="close-sidebar-btn" class="sidebar-close-btn" title="Close Sidebar" aria-label="Close sidebar">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="sidebar-content">
+          <!-- Master Grid Visibility Section -->
+          <div class="settings-section master-grid-section">
+            <div class="master-grid-toggle-wrapper">
+              <div class="master-grid-info">
+                <div class="master-grid-title">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="3" y1="9" x2="21" y2="9"></line>
+                    <line x1="3" y1="15" x2="21" y2="15"></line>
+                    <line x1="9" y1="3" x2="9" y2="21"></line>
+                    <line x1="15" y1="3" x2="15" y2="21"></line>
+                  </svg>
+                  <span>Grid Overlay</span>
+                </div>
+                <span class="master-grid-desc">Show or hide grid lines (Hotkey: G)</span>
+              </div>
+              <div class="master-grid-actions">
+                <span id="grid-visibility-badge" class="calc-badge badge-square">ON</span>
+                <label class="toggle-switch" for="toggle-grid-visible" title="Toggle Grid Overlay (G)">
+                  <input type="checkbox" id="toggle-grid-visible" checked>
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Grid Dimensions Section -->
+          <div class="settings-section">
+            <span class="section-label">Dimensions</span>
+
+            <!-- Rows Slider (2 to 32) -->
+            <div class="control-item">
+              <div class="control-header">
+                <label for="rows-slider">Rows</label>
+                <span id="rows-val" class="control-badge">8</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="rows-slider" class="range-slider" min="2" max="32" value="8" step="1">
+              </div>
+            </div>
+
+            <!-- Columns Slider (2 to 32) -->
+            <div class="control-item">
+              <div class="control-header">
+                <label for="cols-slider">Columns</label>
+                <span id="cols-val" class="control-badge">8</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="cols-slider" class="range-slider" min="2" max="32" value="8" step="1">
+              </div>
+            </div>
+
+            <!-- Link aspect ratio / keep square toggle -->
+            <label class="toggle-row">
+              <span class="toggle-label">Sync Rows & Columns</span>
+              <div class="toggle-switch">
+                <input type="checkbox" id="sync-aspect-ratio">
+                <span class="switch-slider"></span>
+              </div>
+            </label>
+          </div>
+
+          <!-- Grid Style Section -->
+          <div class="settings-section">
+            <span class="section-label">Style & Appearance</span>
+
+            <!-- Grid Colour (RGB selector) -->
+            <div class="control-item">
+              <div class="control-header">
+                <label for="grid-color">Grid Colour</label>
+                <span id="color-hex-val" class="control-badge">#FFFFFF</span>
+              </div>
+              <div class="color-picker-row">
+                <div class="color-input-wrapper">
+                  <input type="color" id="grid-color" value="#ffffff">
+                </div>
+                <input type="text" id="color-hex-input" class="color-hex-input" value="#FFFFFF" maxlength="7"
+                  spellcheck="false">
+              </div>
+              <!-- Quick Palette Presets -->
+              <div class="color-presets">
+                <button class="preset-btn" style="background: #ffffff;" data-color="#ffffff" title="White"></button>
+                <button class="preset-btn" style="background: #000000;" data-color="#000000" title="Black"></button>
+                <button class="preset-btn" style="background: #facc15;" data-color="#facc15" title="Yellow"></button>
+                <button class="preset-btn" style="background: #ef4444;" data-color="#ef4444" title="Red"></button>
+                <button class="preset-btn" style="background: #06b6d4;" data-color="#06b6d4" title="Cyan"></button>
+                <button class="preset-btn" style="background: #10b981;" data-color="#10b981" title="Emerald"></button>
+                <button class="preset-btn" style="background: #a855f7;" data-color="#a855f7" title="Purple"></button>
+              </div>
+
+              <!-- RGB Channel Sliders -->
+              <div class="rgb-channels">
+                <div class="rgb-channel-row channel-r">
+                  <label for="color-r">R</label>
+                  <input type="range" id="color-r" class="range-slider rgb-channel-slider" min="0" max="255"
+                    value="255">
+                  <span id="color-r-val" class="rgb-val">255</span>
+                </div>
+                <div class="rgb-channel-row channel-g">
+                  <label for="color-g">G</label>
+                  <input type="range" id="color-g" class="range-slider rgb-channel-slider" min="0" max="255"
+                    value="255">
+                  <span id="color-g-val" class="rgb-val">255</span>
+                </div>
+                <div class="rgb-channel-row channel-b">
+                  <label for="color-b">B</label>
+                  <input type="range" id="color-b" class="range-slider rgb-channel-slider" min="0" max="255"
+                    value="255">
+                  <span id="color-b-val" class="rgb-val">255</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Grid Line Width (1 to 10 px) -->
+            <div class="control-item">
+              <div class="control-header">
+                <label for="width-slider">Line Width</label>
+                <span id="width-val" class="control-badge">2 px</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="width-slider" class="range-slider" min="1" max="10" value="2" step="1">
+              </div>
+            </div>
+
+            <!-- Grid Line Opacity (0% to 100%) -->
+            <div class="control-item">
+              <div class="control-header">
+                <label for="opacity-slider">Line Opacity</label>
+                <span id="opacity-val" class="control-badge">80%</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="opacity-slider" class="range-slider" min="0" max="100" value="80" step="1">
+              </div>
+            </div>
+          </div>
+
+          <!-- Reference & Artist Aids Section -->
+          <div class="settings-section">
+            <span class="section-label">Artist Reference Aids</span>
+
+            <!-- Diagonal Lines (X in cells) -->
+            <label class="toggle-row">
+              <span class="toggle-label">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+                Diagonal Subdivisions (X)
+              </span>
+              <div class="toggle-switch">
+                <input type="checkbox" id="toggle-diagonals">
+                <span class="switch-slider"></span>
+              </div>
+            </label>
+
+            <!-- Cell Labels (A1, B2) -->
+            <label class="toggle-row">
+              <span class="toggle-label">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="4 7 4 4 20 4 20 7"></polyline>
+                  <line x1="9" y1="20" x2="15" y2="20"></line>
+                  <line x1="12" y1="4" x2="12" y2="20"></line>
+                </svg>
+                Grid Coordinate Labels (A-Z, 1-N)
+              </span>
+              <div class="toggle-switch">
+                <input type="checkbox" id="toggle-labels">
+                <span class="switch-slider"></span>
+              </div>
+            </label>
+
+            <!-- Grayscale / Tonal Study Mode -->
+            <label class="toggle-row">
+              <span class="toggle-label">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M12 2a10 10 0 0 0 0 20z" fill="currentColor"></path>
+                </svg>
+                B&amp;W Value Study Mode
+              </span>
+              <div class="toggle-switch">
+                <input type="checkbox" id="toggle-grayscale">
+                <span class="switch-slider"></span>
+              </div>
+            </label>
+
+            <!-- Brightness Slider (20% to 200%) -->
+            <div class="control-item">
+              <div class="control-header">
+                <label for="brightness-slider" style="display: inline-flex; align-items: center; gap: 0.35rem;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="5"></circle>
+                    <line x1="12" y1="1" x2="12" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="23"></line>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                    <line x1="1" y1="12" x2="3" y2="12"></line>
+                    <line x1="21" y1="12" x2="23" y2="12"></line>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                  </svg>
+                  Brightness
+                </label>
+                <span id="brightness-val" class="control-badge clickable" title="Click to reset brightness to 100%">100%</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="brightness-slider" class="range-slider" min="20" max="200" value="100" step="1" title="Double click to reset to 100%">
+              </div>
+            </div>
+
+            <!-- Contrast Slider (20% to 250%) -->
+            <div class="control-item">
+              <div class="control-header">
+                <label for="contrast-slider" style="display: inline-flex; align-items: center; gap: 0.35rem;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M12 2a10 10 0 0 0 0 20z" fill="currentColor"></path>
+                  </svg>
+                  Contrast
+                </label>
+                <span id="contrast-val" class="control-badge clickable" title="Click to reset contrast to 100%">100%</span>
+              </div>
+              <div class="slider-container">
+                <input type="range" id="contrast-slider" class="range-slider" min="20" max="250" value="100" step="1" title="Double click to reset to 100%">
+              </div>
+            </div>
+          </div>
+
+          <!-- Page Size Calculator Section -->
+          <div class="settings-section">
+            <span class="section-label">
+              <span>Page Size Calculator</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21.3 15.3l-6.6-6.6a2 2 0 0 0-2.8 0L2.7 17.9a2 2 0 0 0 0 2.8l.6.6a2 2 0 0 0 2.8 0l9.2-9.2">
+                </path>
+                <line x1="8.5" y1="8.5" x2="10" y2="10"></line>
+                <line x1="12" y1="5" x2="13.5" y2="6.5"></line>
+              </svg>
+            </span>
+
+            <!-- Preset & Unit selection -->
+            <div class="calc-grid-2">
+              <div class="calc-input-group">
+                <label for="page-preset" class="calc-input-label">Paper Preset</label>
+                <select id="page-preset" class="calc-select">
+                  <option value="a4" selected>A4 (21×29.7cm)</option>
+                  <option value="a3">A3 (29.7×42cm)</option>
+                  <option value="a2">A2 (42×59.4cm)</option>
+                  <option value="a5">A5 (14.8×21cm)</option>
+                  <option value="8x10">8" × 10"</option>
+                  <option value="9x12">9" × 12"</option>
+                  <option value="11x14">11" × 14"</option>
+                  <option value="12x16">12" × 16"</option>
+                  <option value="16x20">16" × 20"</option>
+                  <option value="18x24">18" × 24"</option>
+                  <option value="custom">Custom</option>
+                </select>
+              </div>
+
+              <div class="calc-input-group">
+                <label for="page-unit" class="calc-input-label">Unit</label>
+                <select id="page-unit" class="calc-select">
+                  <option value="cm" selected>cm</option>
+                  <option value="inches">inches</option>
+                  <option value="mm">mm</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Page Width & Height inputs -->
+            <div class="calc-grid-2">
+              <div class="calc-input-group">
+                <label for="page-width" class="calc-input-label">Page Width</label>
+                <input type="number" id="page-width" class="calc-input" value="21" min="0.1" step="any"
+                  placeholder="Width">
+              </div>
+              <div class="calc-input-group">
+                <label for="page-height" class="calc-input-label">Page Height</label>
+                <input type="number" id="page-height" class="calc-input" value="29.7" min="0.1" step="any"
+                  placeholder="Height">
+              </div>
+            </div>
+
+            <!-- Orientation Swap Button -->
+            <button type="button" id="calc-swap-orientation-btn" class="calc-swap-btn"
+              title="Swap Width and Height between Portrait and Landscape">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="17 1 21 5 17 9"></polyline>
+                <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                <polyline points="7 23 3 19 7 15"></polyline>
+                <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+              </svg>
+              <span id="calc-orientation-text">Portrait (⇄ Swap)</span>
+            </button>
+
+            <!-- Page Margins -->
+            <div class="calc-margin-section">
+              <div class="calc-margin-header">
+                <span class="calc-input-label">Page Margin</span>
+                <label class="calc-margin-toggle-label">
+                  <input type="checkbox" id="margin-split-toggle">
+                  <span>Custom Sides</span>
+                </label>
+              </div>
+
+              <!-- Uniform Margin Input -->
+              <div id="uniform-margin-wrap" class="calc-input-group">
+                <div class="calc-input-with-badge">
+                  <input type="number" id="page-margin" class="calc-input" value="0" min="0" step="any" placeholder="0">
+                  <span id="margin-unit-badge" class="calc-unit-badge">cm</span>
+                </div>
+              </div>
+
+              <!-- Individual Margin Inputs (T, R, B, L) -->
+              <div id="split-margin-wrap" class="calc-grid-4" style="display: none;">
+                <div class="calc-input-group">
+                  <span class="calc-sub-label">Top</span>
+                  <input type="number" id="margin-top" class="calc-input" value="0" min="0" step="any" placeholder="0">
+                </div>
+                <div class="calc-input-group">
+                  <span class="calc-sub-label">Right</span>
+                  <input type="number" id="margin-right" class="calc-input" value="0" min="0" step="any"
+                    placeholder="0">
+                </div>
+                <div class="calc-input-group">
+                  <span class="calc-sub-label">Bottom</span>
+                  <input type="number" id="margin-bottom" class="calc-input" value="0" min="0" step="any"
+                    placeholder="0">
+                </div>
+                <div class="calc-input-group">
+                  <span class="calc-sub-label">Left</span>
+                  <input type="number" id="margin-left" class="calc-input" value="0" min="0" step="any" placeholder="0">
+                </div>
+              </div>
+
+              <!-- Calculated Drawing Area -->
+              <div id="calc-drawing-area" class="calc-drawing-area-badge">
+                Grid Area: 21.00 × 29.70 cm
+              </div>
+            </div>
+
+            <!-- Proportions Status & Force Crop Section -->
+            <div id="calc-proportion-banner" class="calc-proportion-banner">
+              <div class="calc-prop-status-header">
+                <span class="calc-prop-title">Proportion Check</span>
+                <span id="calc-prop-badge" class="calc-badge badge-rect">Checking...</span>
+              </div>
+              <div id="calc-prop-desc" class="calc-prop-desc">
+                Crop reference photo to force the exact page drawing area ratio of height/width.
+              </div>
+            </div>
+
+            <!-- Force Crop to Page Ratio Button -->
+            <button type="button" id="calc-crop-ratio-btn" class="sidebar-action-btn btn-highlight"
+              title="Force an image crop to match page drawing area height/width ratio">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M6 2v14a2 2 0 0 0 2 2h14"></path>
+                <path d="M18 22V8a2 2 0 0 0-2-2H2"></path>
+              </svg>
+              <span>Force Crop to Page Ratio</span>
+              <span id="calc-target-ratio-badge" class="calc-ratio-pill">1 : 1.41</span>
+            </button>
+
+            <!-- Secondary Alternative Action -->
+            <button type="button" id="calc-match-ratio-btn" class="calc-secondary-action-btn"
+              title="Alternatively, adjust page height to match reference image proportions">
+              Or adjust page height to match image
+            </button>
+
+            <!-- Calculated Results Card -->
+            <div class="calc-results-card">
+              <div class="calc-results-row">
+                <span class="calc-res-label">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="12" y1="3" x2="12" y2="21"></line>
+                    <polyline points="8 7 12 3 16 7"></polyline>
+                    <polyline points="8 17 12 21 16 17"></polyline>
+                  </svg>
+                  Columns Apart (Width)
+                </span>
+                <span id="calc-col-spacing" class="calc-res-value accent">2.63 cm</span>
+              </div>
+
+              <div class="calc-results-row">
+                <span class="calc-res-label">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <polyline points="7 8 3 12 7 16"></polyline>
+                    <polyline points="17 8 21 12 17 16"></polyline>
+                  </svg>
+                  Rows Apart (Height)
+                </span>
+                <span id="calc-row-spacing" class="calc-res-value accent">3.71 cm</span>
+              </div>
+
+              <div class="calc-results-row"
+                style="border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 0.45rem;">
+                <span class="calc-res-label">Cell Shape</span>
+                <span id="calc-cell-shape" class="calc-badge badge-rect">Rectangular (1 : 1.41)</span>
+              </div>
+
+              <!-- Ruler Marks Breakdown Toggle -->
+              <div style="margin-top: 0.25rem;">
+                <button type="button" id="ruler-marks-toggle" class="ruler-marks-toggle">
+                  Show Ruler Pencil Marks ▼
+                </button>
+                <div id="ruler-marks-box" class="ruler-marks-box">
+                  <div id="ruler-marks-cols"></div>
+                  <div id="ruler-marks-rows" style="margin-top: 0.35rem;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Preset Presets -->
+          <div class="settings-section">
+            <span class="section-label">Quick Actions</span>
+            <button id="sidebar-download-btn" class="sidebar-action-btn" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              Download Gridded Image
+            </button>
+            <button id="reset-settings-btn" class="sidebar-action-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                <path d="M3 3v5h5"></path>
+              </svg>
+              Reset Grid Defaults
+            </button>
+            <button id="clear-session-btn" class="sidebar-action-btn danger-action" title="Clear current image & session from browser storage" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+              Clear Image &amp; Session
+            </button>
+            <button id="mobile-sidebar-done-btn" class="sidebar-action-btn btn-primary mobile-only" style="margin-top: 0.35rem;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>Done (Close Settings)</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main id="artist-grid" class="workspace">
+        <!-- Fullscreen Exit Button -->
+        <button id="exit-fullscreen-btn" class="fullscreen-exit-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="4 14 10 14 10 20"></polyline>
+            <polyline points="20 10 14 10 14 4"></polyline>
+            <line x1="14" y1="10" x2="21" y2="3"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+          Exit Full Screen (Esc)
+        </button>
+
+        <!-- Empty State / Dropzone -->
+        <div id="dropzone" class="empty-state">
+          <div class="empty-icon-wrap">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+          </div>
+          <h2 class="empty-title">Upload an Image</h2>
+          <p class="empty-subtitle">Drag and drop your reference photo here, browse your files, or try our sample still
+            life painting.</p>
+          <div class="empty-actions">
+            <button id="empty-upload-btn" class="btn btn-primary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              Browse Image
+            </button>
+            <button id="empty-sample-btn" class="btn btn-accent">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              Load Sample Painting
+            </button>
+          </div>
+        </div>
+
+        <!-- Image & Grid Viewport -->
+        <div id="viewport-container" class="viewport-container" style="display: none;">
+          <div id="canvas-wrapper" class="canvas-wrapper">
+            <canvas id="main-canvas"></canvas>
+
+            <!-- Interactive Crop Overlay -->
+            <div id="crop-overlay" class="crop-overlay-container" style="display: none;">
+              <div id="crop-box" class="crop-box">
+                <!-- Thirds lines for reference -->
+                <div class="crop-thirds-h1"></div>
+                <div class="crop-thirds-h2"></div>
+                <div class="crop-thirds-v1"></div>
+                <div class="crop-thirds-v2"></div>
+
+                <!-- 8 Interactive Handles -->
+                <div class="crop-handle handle-nw" data-handle="nw"></div>
+                <div class="crop-handle handle-ne" data-handle="ne"></div>
+                <div class="crop-handle handle-sw" data-handle="sw"></div>
+                <div class="crop-handle handle-se" data-handle="se"></div>
+                <div class="crop-handle handle-n" data-handle="n"></div>
+                <div class="crop-handle handle-s" data-handle="s"></div>
+                <div class="crop-handle handle-w" data-handle="w"></div>
+                <div class="crop-handle handle-e" data-handle="e"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Crop Action Bar -->
+          <div id="crop-action-bar" class="crop-action-bar" style="display: none;">
+            <div class="crop-action-bar-top">
+              <div class="crop-bar-ratio-group">
+                <span class="crop-bar-label">Ratio:</span>
+                <select id="crop-ratio-select" class="crop-bar-select" title="Constrain Crop Aspect Ratio">
+                  <option value="page" selected>Page Ratio</option>
+                  <option value="free">Freeform</option>
+                  <option value="1:1">1 : 1 (Square)</option>
+                  <option value="original">Original Ratio</option>
+                </select>
+              </div>
+              <button id="crop-center-btn" type="button" class="btn btn-sm btn-subtle" title="Center Crop Box on Image">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="16"></line>
+                  <line x1="8" y1="12" x2="16" y2="12"></line>
+                </svg>
+                Center
+              </button>
+            </div>
+            <div class="crop-bar-divider desktop-only"></div>
+            <div class="crop-action-bar-bottom">
+              <button id="crop-cancel-btn" type="button" class="btn btn-sm btn-subtle" title="Cancel Crop">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+                Cancel
+              </button>
+              <button id="crop-apply-btn" type="button" class="btn btn-sm btn-primary" title="Apply Crop">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                Apply Crop
+              </button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav id="mobile-bottom-bar" class="mobile-bottom-bar mobile-only">
+      <button id="mobile-btn-rotate" class="mobile-nav-btn" title="Rotate Clockwise (90°)" disabled>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 4v6h-6"></path>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+        </svg>
+        <span>Rotate</span>
+      </button>
+
+      <button id="mobile-btn-crop" class="mobile-nav-btn" title="Crop image" disabled>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 2v14a2 2 0 0 0 2 2h14"></path>
+          <path d="M18 22V8a2 2 0 0 0-2-2H2"></path>
+        </svg>
+        <span id="mobile-crop-label">Crop</span>
+      </button>
+
+      <button id="mobile-btn-bw" class="mobile-nav-btn" title="Toggle B&W Value Study" disabled>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M12 2a10 10 0 0 0 0 20z" fill="currentColor"></path>
+        </svg>
+        <span id="mobile-bw-label">B&amp;W</span>
+      </button>
+
+      <button id="mobile-btn-grid" class="mobile-nav-btn active" title="Toggle Grid Overlay" disabled>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="3" y1="9" x2="21" y2="9"></line>
+          <line x1="3" y1="15" x2="21" y2="15"></line>
+          <line x1="9" y1="3" x2="9" y2="21"></line>
+          <line x1="15" y1="3" x2="15" y2="21"></line>
+        </svg>
+        <span id="mobile-grid-label">Grid On</span>
+      </button>
+
+      <button id="mobile-btn-settings" class="mobile-nav-btn" title="Grid Settings & Calculator">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span>Settings</span>
+      </button>
+
+      <button id="mobile-btn-export" class="mobile-nav-btn" title="Export Image" disabled>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span>Export</span>
+      </button>
+    </nav>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast">
+      <span id="toast-message">Notification</span>
+    </div>
+  </div>
+</body>
+
+</html>
